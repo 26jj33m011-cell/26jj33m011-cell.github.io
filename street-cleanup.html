@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>깨끗한 거리 만들기</title>
+<style>
+:root{color-scheme:light;--ink:#203047;--green:#198754;--sky:#dff3ff}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Malgun Gothic",sans-serif;background:linear-gradient(#dff4ff 0 48%,#b8df9b 48%);color:var(--ink);min-height:100vh}
+main{max-width:900px;margin:auto;padding:22px 16px 36px}
+header{text-align:center}
+h1{margin:8px 0;font-size:clamp(1.8rem,5vw,2.7rem)}
+header p{margin:6px 0 18px}
+.panel{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin:14px 0}
+.stat{background:white;border:2px solid #d8e6ec;border-radius:16px;padding:10px 18px;min-width:120px;text-align:center;box-shadow:0 3px 0 #c9d9df}
+.stat small{display:block;color:#587084;font-weight:700}
+.stat strong{font-size:1.5rem}
+#start{border:0;border-radius:999px;background:#16784a;color:white;font-weight:800;font-size:1.05rem;padding:12px 24px;cursor:pointer;box-shadow:0 4px 0 #0c5935}
+#start:active{transform:translateY(2px);box-shadow:0 2px 0 #0c5935}
+#start:focus-visible,.trash:focus-visible{outline:4px solid #ffbf47;outline-offset:3px}
+#street{position:relative;height:430px;overflow:hidden;border:5px solid #fff;border-radius:24px;background:linear-gradient(#a9dcf2 0 26%,#78b85d 26% 43%,#777f87 43% 100%);box-shadow:0 8px 22px #35536a35}
+.sun{position:absolute;right:9%;top:7%;font-size:42px}
+.tree{position:absolute;top:18%;font-size:54px}
+.tree.one{left:8%}.tree.two{left:72%}
+.roadline{position:absolute;left:0;right:0;top:73%;border-top:7px dashed #fff8}
+.sidewalk{position:absolute;left:0;right:0;top:40%;height:20px;background:#d6d1c3;border-top:3px solid #b3aa9a;border-bottom:3px solid #b3aa9a}
+.trash{position:absolute;border:0;background:#fff;border-radius:50%;width:62px;height:62px;font-size:34px;cursor:pointer;box-shadow:0 4px 0 #0002;transition:transform .12s}
+.trash:hover{transform:scale(1.12) rotate(-6deg)}
+.trash:active{transform:scale(.9)}
+#message{min-height:32px;text-align:center;font-weight:800;font-size:1.08rem;margin:14px 0}
+.tip{text-align:center;font-size:.92rem;color:#42566a}
+.overlay{position:absolute;inset:0;background:#142536bb;display:flex;align-items:center;justify-content:center;padding:20px;text-align:center;color:white}
+.overlay[hidden]{display:none}
+.overlay-card{background:white;color:var(--ink);border-radius:20px;padding:24px;max-width:360px;width:100%}
+.overlay-card h2{margin:0 0 8px}
+.overlay-card p{line-height:1.5}
+@media(max-width:520px){#street{height:390px}.trash{width:54px;height:54px;font-size:29px}.stat{min-width:95px;padding:8px 12px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div style="font-size:2.2rem" aria-hidden="true">🌳 🏙️ 🌳</div>
+<h1>깨끗한 거리 만들기</h1>
+<p>길에 버려진 쓰레기를 찾아서 클릭해 보세요!</p>
+</header>
+<section class="panel" aria-label="게임 점수">
+<div class="stat"><small>점수</small><strong id="score">0</strong></div>
+<div class="stat"><small>남은 시간</small><strong><span id="time">45</span>초</strong></div>
+<div class="stat"><small>모은 쓰레기</small><strong id="count">0개</strong></div>
+</section>
+<div style="text-align:center;margin-bottom:14px"><button id="start">게임 시작하기</button></div>
+<section id="street" aria-label="쓰레기를 클릭해서 줍는 게임 공간">
+<div class="sun" aria-hidden="true">☀️</div><div class="tree one" aria-hidden="true">🌳</div><div class="tree two" aria-hidden="true">🌲</div>
+<div class="sidewalk"></div><div class="roadline"></div>
+<div id="trash-area"></div>
+<div class="overlay" id="overlay">
+<div class="overlay-card">
+<h2 id="overlay-title">🧹 거리 청소 미션!</h2>
+<p id="overlay-text">45초 동안 길에 있는 쓰레기를 클릭해 모아 보세요.<br>쓰레기 하나를 주울 때마다 10점을 얻어요!</p>
+<button id="overlay-start" style="border:0;border-radius:999px;background:#198754;color:white;padding:11px 20px;font-weight:800;font-size:1rem;cursor:pointer">시작!</button>
+</div>
+</div>
+</section>
+<div id="message" role="status" aria-live="polite">준비되면 게임을 시작하세요!</div>
+<p class="tip">💡 실제 거리에서도 쓰레기를 발견하면 안전한지 먼저 살펴보고, 위험하거나 정체를 모르는 물건은 직접 만지지 말고 어른에게 알려주세요.</p>
+</main>
+<script>
+const area=document.getElementById('trash-area');
+const scoreEl=document.getElementById('score');
+const timeEl=document.getElementById('time');
+const countEl=document.getElementById('count');
+const message=document.getElementById('message');
+const overlay=document.getElementById('overlay');
+const overlayTitle=document.getElementById('overlay-title');
+const overlayText=document.getElementById('overlay-text');
+const overlayStart=document.getElementById('overlay-start');
+const startBtn=document.getElementById('start');
+const items=['🥤','🍬','🧻','🥫','📄','🍃','🧃'];
+let score=0,count=0,time=45,playing=false,timer=null,spawnTimer=null;
+function update(){scoreEl.textContent=score;timeEl.textContent=time;countEl.textContent=count+'개'}
+function addTrash(){
+ if(!playing)return;
+ const b=document.createElement('button');
+ b.className='trash';b.type='button';
+ const item=items[Math.floor(Math.random()*items.length)];
+ b.textContent=item;b.setAttribute('aria-label','쓰레기 줍기 '+item);
+ const maxX=Math.max(4,area.clientWidth-70);
+ const maxY=Math.max(75,area.clientHeight-75);
+ b.style.left=(8+Math.random()*(maxX-8))+'px';
+ b.style.top=(65+Math.random()*(maxY-65))+'px';
+ b.addEventListener('click',()=>{
+  if(!playing)return;
+  score+=10;count++;update();b.remove();
+  message.textContent=['잘했어요! +10점 🌟','거리가 조금 더 깨끗해졌어요! +10점','멋져요! 계속 모아 봐요! +10점'][Math.floor(Math.random()*3)];
+  if(area.querySelectorAll('.trash').length<4)addTrash();
+ });
+ area.appendChild(b);
+}
+function endGame(){
+ playing=false;clearInterval(timer);clearInterval(spawnTimer);
+ area.querySelectorAll('.trash').forEach(x=>x.remove());
+ overlayTitle.textContent='🎉 청소 미션 완료!';
+ overlayText.innerHTML='최종 점수는 <strong>'+score+'점</strong>!<br>쓰레기 <strong>'+count+'개</strong>를 주웠어요.<br>작은 실천이 깨끗한 거리를 만들어요!';
+ overlayStart.textContent='다시 도전하기';overlay.hidden=false;
+ message.textContent='멋진 환경 지킴이예요!';
+}
+function startGame(){
+ clearInterval(timer);clearInterval(spawnTimer);
+ score=0;count=0;time=45;playing=true;area.querySelectorAll('.trash').forEach(x=>x.remove());update();
+ overlay.hidden=true;message.textContent='쓰레기를 찾아 클릭하세요!';
+ for(let i=0;i<5;i++)addTrash();
+ spawnTimer=setInterval(()=>{if(area.querySelectorAll('.trash').length<8)addTrash()},1100);
+ timer=setInterval(()=>{time--;update();if(time<=0)endGame()},1000);
+}
+startBtn.addEventListener('click',startGame);
+overlayStart.addEventListener('click',startGame);
+</script>
+</body>
+</html>
