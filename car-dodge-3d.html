@@ -43,9 +43,9 @@ let running=false,score=0,best=Number(localStorage.getItem('dodgeBest')||0),lane
 bestEl.textContent=best;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x91cbea);scene.fog=new THREE.Fog(0x91cbea,35,115);
 const camera=new THREE.PerspectiveCamera(72,1,.1,150);camera.position.set(0,2.05,8);camera.lookAt(0,1,-12);
-const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;host.prepend(renderer.domElement);
+const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.15));renderer.shadowMap.enabled=false;renderer.outputColorSpace=THREE.SRGBColorSpace;host.prepend(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xffffff,0x53634c,2));
-const sun=new THREE.DirectionalLight(0xffffff,2);sun.position.set(-8,16,8);sun.castShadow=true;scene.add(sun);
+const sun=new THREE.DirectionalLight(0xffffff,2);sun.position.set(-8,16,8);sun.castShadow=false;scene.add(sun);
 const material=(c)=>new THREE.MeshStandardMaterial({color:c,roughness:.85});
 const road=new THREE.Mesh(new THREE.PlaneGeometry(12,150),material(0x343b45));road.rotation.x=-Math.PI/2;road.position.set(0,-.08,-48);road.receiveShadow=true;scene.add(road);
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(100,150),material(0x57934e));ground.rotation.x=-Math.PI/2;ground.position.set(0,-.16,-48);scene.add(ground);
@@ -58,8 +58,8 @@ const cars=[];
 const colors=[0xe64b43,0x287ac4,0xf0b832,0xeeeeee,0x7b55bd,0x2caa82];
 function makeCar(laneIndex,z){
  const group=new THREE.Group(),color=colors[Math.floor(Math.random()*colors.length)],bodyMat=material(color),glass=material(0x9ed5e8),dark=material(0x20252b);
- const body=new THREE.Mesh(new THREE.BoxGeometry(1.45,.65,2.5),bodyMat);body.position.y=.65;body.castShadow=true;group.add(body);
- const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.12,.62,1.25),glass);cabin.position.set(0,1.22,-.12);cabin.castShadow=true;group.add(cabin);
+ const body=new THREE.Mesh(new THREE.BoxGeometry(1.45,.65,2.5),bodyMat);body.position.y=.65;body.castShadow=false;group.add(body);
+ const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.12,.62,1.25),glass);cabin.position.set(0,1.22,-.12);cabin.castShadow=false;group.add(cabin);
  for(const wx of [-.76,.76])for(const wz of [-.78,.78]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.25,.25,.16,12),dark);wheel.rotation.z=Math.PI/2;wheel.position.set(wx,.35,wz);group.add(wheel)}
  for(const hx of [-.45,.45]){const lamp=new THREE.Mesh(new THREE.BoxGeometry(.25,.16,.05),material(0xfff0c0));lamp.position.set(hx,.65,1.27);group.add(lamp)}
  group.position.set((laneIndex-1)*3,0,z);scene.add(group);cars.push({group,lane:laneIndex,z});
@@ -71,14 +71,14 @@ window.addEventListener('keydown',key);
 document.getElementById('left').addEventListener('pointerdown',()=>move(-1));document.getElementById('right').addEventListener('pointerdown',()=>move(1));
 renderer.domElement.addEventListener('pointerdown',e=>{if(!running)return;const r=renderer.domElement.getBoundingClientRect();move(e.clientX<r.left+r.width/2?-1:1)});
 function resize(){const w=host.clientWidth,h=host.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}new ResizeObserver(resize).observe(host);resize();
-function clearCars(){for(const c of cars)scene.remove(c.group);cars.length=0}
+function disposeCar(group){scene.remove(group);group.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}})}\nfunction clearCars(){for(const c of cars)disposeCar(c.group);cars.length=0}
 function finish(){running=false;cancelAnimationFrame(raf);title.textContent='🚧 주행 종료!';desc.innerHTML='최종 점수 <strong>'+Math.floor(score)+'점</strong><br>다시 도전해서 최고 기록을 세워 보세요!';document.getElementById('overlayStart').textContent='다시 도전';overlay.hidden=false;message.textContent='자동차와 부딪혔어요. 다시 도전해 보세요!';if(score>best){best=Math.floor(score);localStorage.setItem('dodgeBest',best);bestEl.textContent=best}}
 function start(){cancelAnimationFrame(raf);clearCars();score=0;elapsed=0;lastSpawn=0;spawnEvery=1.25;lane=1;previous=0;running=true;overlay.hidden=true;message.textContent='자동차를 피해 달려보세요!';updateHUD();raf=requestAnimationFrame(loop)}
 function loop(ts){if(!running)return;const dt=Math.min((ts-previous)/1000||0,.04);previous=ts;elapsed+=dt;score+=dt*10;const speed=17+Math.min(elapsed*.55,17);spawnEvery=Math.max(.62,1.25-elapsed*.008);lastSpawn+=dt;if(lastSpawn>spawnEvery){lastSpawn=0;const l=Math.floor(Math.random()*3);makeCar(l,-90);if(Math.random()<.18){let other=(l+1+Math.floor(Math.random()*2))%3;makeCar(other,-108)}}for(const mark of laneMarks){mark.position.z+=speed*dt;if(mark.position.z>12)mark.position.z-=119}
- for(let i=cars.length-1;i>=0;i--){const c=cars[i];c.z+=speed*dt;c.group.position.z=c.z;if(c.z>13){scene.remove(c.group);cars.splice(i,1);continue}if(c.lane===lane&&c.z>5.2&&c.z<9.2){finish();return}}
- camera.position.x+=( (lane-1)*3*.72-camera.position.x)*Math.min(1,dt*7);camera.lookAt(camera.position.x*.25,1,-12);updateHUD();raf=requestAnimationFrame(loop)}
+ for(let i=cars.length-1;i>=0;i--){const c=cars[i];c.z+=speed*dt;c.group.position.z=c.z;if(c.z>13){disposeCar(c.group);cars.splice(i,1);continue}if(c.lane===lane&&c.z>5.2&&c.z<9.2){finish();return}}
+ camera.position.x+=( (lane-1)*3*.72-camera.position.x)*Math.min(1,dt*7);camera.lookAt(camera.position.x*.25,1,-12);updateHUD();renderer.render(scene,camera);raf=requestAnimationFrame(loop)}
 document.getElementById('start').addEventListener('click',start);document.getElementById('overlayStart').addEventListener('click',start);
-function render(){requestAnimationFrame(render);if(!running){renderer.render(scene,camera)}}render();
+renderer.render(scene,camera);
 </script>
 </body>
 </html>
