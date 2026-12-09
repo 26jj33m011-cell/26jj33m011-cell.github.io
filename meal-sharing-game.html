@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>따뜻한 한 끼 - 나눔 요리 게임</title>
+<style>
+:root{--ink:#26352f;--green:#34765b;--mint:#e8f4eb;--cream:#fffaf0;--orange:#f2a65a;--line:#e6e9df}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(135deg,#f4f8ed,#fff4e5);font-family:system-ui,-apple-system,"Noto Sans KR",sans-serif;color:var(--ink);min-height:100vh}
+main{max-width:980px;margin:auto;padding:28px 18px 50px}.hero{text-align:center;padding:22px 12px}.eyebrow{color:var(--green);font-weight:800;letter-spacing:.12em;font-size:13px}.hero h1{font-size:clamp(30px,6vw,48px);margin:8px 0}.hero p{margin:0;color:#64736a}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:20px 0}.stat,.panel{background:#ffffffd9;border:1px solid var(--line);border-radius:20px;padding:16px;box-shadow:0 8px 24px #38543b0c}.stat{text-align:center}.stat strong{display:block;font-size:26px;color:var(--green)}.stat span{font-size:13px;color:#66756c}
+.layout{display:grid;grid-template-columns:1.05fr .95fr;gap:16px}.panel h2{font-size:20px;margin:0 0 12px}.recipes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.recipe{border:2px solid var(--line);background:#fff;border-radius:14px;padding:12px 6px;cursor:pointer;color:var(--ink);font:inherit}.recipe .emoji{font-size:30px;display:block}.recipe.active{border-color:var(--green);background:var(--mint)}
+.ingredients{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:14px}.ingredient{border:1px solid var(--line);background:#fff;border-radius:13px;padding:10px 5px;cursor:pointer;font:inherit;color:var(--ink);transition:.15s}.ingredient:hover{transform:translateY(-2px);border-color:var(--green)}.ingredient:disabled{opacity:.35;cursor:not-allowed}.ingredient span{display:block;font-size:25px}.ingredient small{font-size:12px}
+.bowl{background:var(--cream);border:2px dashed #d8c9a8;border-radius:18px;min-height:150px;padding:16px;text-align:center;display:flex;flex-direction:column;justify-content:center;align-items:center}.bowl .big{font-size:48px}.chosen{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:8px}.chip{background:#e9f2e8;border-radius:99px;padding:5px 9px;font-size:12px}
+.actions{display:flex;gap:8px;margin-top:12px}.btn{border:0;border-radius:12px;padding:12px 16px;font:inherit;font-weight:800;cursor:pointer}.primary{background:var(--green);color:white;flex:1}.secondary{background:#edf0e9;color:var(--ink)}.btn:disabled{opacity:.45;cursor:not-allowed}
+.message{margin-top:12px;min-height:48px;padding:12px;border-radius:12px;background:#f4f6ef;color:#53645a;font-size:14px}.history{margin-top:16px}.history ul{padding-left:20px;margin:8px 0 0;color:#58675e;font-size:14px}.note{font-size:12px;color:#7b857d;text-align:center;margin-top:20px}
+@media(max-width:700px){.layout{grid-template-columns:1fr}.stats{gap:7px}.stat{padding:12px 5px}.stat strong{font-size:22px}.ingredients{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<main>
+<header class="hero"><div class="eyebrow">COOK • SHARE • CARE</div><h1>🍲 따뜻한 한 끼</h1><p>음식을 만들고 정성껏 포장해 도움이 필요한 이웃에게 전해 보세요!</p></header>
+<section class="stats">
+<div class="stat"><strong id="mealCount">0</strong><span>전달한 식사</span></div>
+<div class="stat"><strong id="score">0</strong><span>나눔 포인트</span></div>
+<div class="stat"><strong id="time">60</strong><span>남은 시간(초)</span></div>
+</section>
+<div class="layout">
+<section class="panel">
+<h2>1. 만들 요리를 골라요</h2>
+<div class="recipes">
+<button class="recipe active" data-recipe="rice"><span class="emoji">🍚</span><b>든든한 덮밥</b></button>
+<button class="recipe" data-recipe="soup"><span class="emoji">🍲</span><b>따뜻한 수프</b></button>
+<button class="recipe" data-recipe="sandwich"><span class="emoji">🥪</span><b>건강 샌드위치</b></button>
+</div>
+<h2 style="margin-top:20px">2. 재료를 담아요</h2>
+<div class="ingredients" id="ingredients">
+<button class="ingredient" data-item="밥" data-icon="🍚"><span>🍚</span><small>밥</small></button>
+<button class="ingredient" data-item="채소" data-icon="🥕"><span>🥕</span><small>채소</small></button>
+<button class="ingredient" data-item="달걀" data-icon="🥚"><span>🥚</span><small>달걀</small></button>
+<button class="ingredient" data-item="두부" data-icon="🧈"><span>🧈</span><small>두부</small></button>
+<button class="ingredient" data-item="빵" data-icon="🍞"><span>🍞</span><small>빵</small></button>
+<button class="ingredient" data-item="토마토" data-icon="🍅"><span>🍅</span><small>토마토</small></button>
+<button class="ingredient" data-item="감자" data-icon="🥔"><span>🥔</span><small>감자</small></button>
+<button class="ingredient" data-item="콩" data-icon="🫘"><span>🫘</span><small>콩</small></button>
+<button class="ingredient" data-item="치즈" data-icon="🧀"><span>🧀</span><small>치즈</small></button>
+</div>
+</section>
+<section class="panel">
+<h2>나의 요리 접시</h2>
+<div class="bowl"><div class="big" id="dishIcon">🍚</div><b id="dishName">든든한 덮밥</b><div class="chosen" id="chosen"><span style="color:#8a938b;font-size:13px">재료를 선택해 주세요</span></div></div>
+<div class="actions"><button class="btn secondary" id="reset">다시 담기</button><button class="btn primary" id="cook">요리 완성하기</button></div>
+<div class="message" id="message" aria-live="polite">재료를 2개 이상 담으면 요리를 완성할 수 있어요.</div>
+<div class="history"><h2>나눔 기록</h2><ul id="history"><li>아직 전달한 식사가 없어요. 첫 요리를 만들어 보세요!</li></ul></div>
+</section>
+</div>
+<p class="note">이 게임은 나눔과 배려를 배우기 위한 가상 체험입니다. 실제 기부는 안전한 조리·보관과 지역 복지기관의 안내를 따라야 해요.</p>
+</main>
+<script>
+const recipes={
+ rice:{name:'든든한 덮밥',icon:'🍚',need:['밥','채소','달걀','두부','콩']},
+ soup:{name:'따뜻한 수프',icon:'🍲',need:['채소','감자','두부','콩','토마토']},
+ sandwich:{name:'건강 샌드위치',icon:'🥪',need:['빵','채소','토마토','치즈','달걀']}
+};
+let recipe='rice',items=[],meals=0,points=0,time=60,ended=false,timer=null;
+const $=id=>document.getElementById(id);
+function render(){
+ $('chosen').innerHTML=items.length?items.map(x=>'<span class="chip">'+x.icon+' '+x.name+'</span>').join(''):'<span style="color:#8a938b;font-size:13px">재료를 선택해 주세요</span>';
+ document.querySelectorAll('.ingredient').forEach(b=>b.disabled=ended||items.some(x=>x.name===b.dataset.item));
+ $('mealCount').textContent=meals;$('score').textContent=points;$('time').textContent=time;
+}
+function startTimer(){if(timer)return;timer=setInterval(()=>{if(time>0){time--;$('time').textContent=time}else{ended=true;clearInterval(timer);$('message').textContent='⏰ 시간이 끝났어요! 오늘은 '+meals+'끼를 나누었어요. 새로고침하면 다시 도전할 수 있어요.';document.querySelectorAll('button').forEach(b=>{if(!b.classList.contains('recipe'))b.disabled=true;});}},1000)}
+document.querySelectorAll('.recipe').forEach(b=>b.addEventListener('click',()=>{if(ended)return;recipe=b.dataset.recipe;items=[];document.querySelectorAll('.recipe').forEach(x=>x.classList.toggle('active',x===b));$('dishIcon').textContent=recipes[recipe].icon;$('dishName').textContent=recipes[recipe].name;$('message').textContent='새 요리를 골랐어요. 필요한 재료를 담아 보세요.';render()}));
+document.querySelectorAll('.ingredient').forEach(b=>b.addEventListener('click',()=>{if(ended)return;startTimer();items.push({name:b.dataset.item,icon:b.dataset.icon});$('message').textContent=b.dataset.item+' 재료를 담았어요!';render()}));
+$('reset').addEventListener('click',()=>{if(ended)return;items=[];$('message').textContent='재료를 다시 골라 보세요.';render()});
+$('cook').addEventListener('click',()=>{
+ if(ended)return;
+ if(items.length<2){$('message').textContent='재료를 2개 이상 담아 주세요!';return}
+ startTimer();
+ const valid=items.filter(x=>recipes[recipe].need.includes(x.name)).length;
+ if(valid<2){$('message').textContent='이 요리에 어울리는 재료를 2개 이상 골라 주세요. 다른 재료로 바꿔 볼까요?';return}
+ meals++;const earned=10+valid*5;points+=earned;
+ const li=document.createElement('li');li.textContent=recipes[recipe].name+' 완성 · '+earned+'포인트 적립';if($('history').children.length===1&&$('history').textContent.includes('아직 전달'))$('history').innerHTML='';$('history').prepend(li);
+ $('message').textContent='🎉 맛있는 '+recipes[recipe].name+' 완성! 식사를 정성껏 포장해 이웃에게 전달했어요. +'+earned+'포인트';items=[];render();
+});
+render();
+</script>
+</body>
+</html>
