@@ -47,7 +47,7 @@ header p{margin:6px 0 18px}
 </header>
 <section class="panel" aria-label="게임 점수">
 <div class="stat"><small>점수</small><strong id="score">0</strong></div>
-<div class="stat"><small>남은 시간</small><strong><span id="time">45</span>초</strong></div>
+<div class="stat"><small>남은 시간</small><strong><span id="time">20</span>초</strong></div>
 <div class="stat"><small>모은 쓰레기</small><strong id="count">0개</strong></div>
 </section>
 <div style="text-align:center;margin-bottom:14px"><button id="start">게임 시작하기</button></div>
@@ -58,7 +58,7 @@ header p{margin:6px 0 18px}
 <div class="overlay" id="overlay">
 <div class="overlay-card">
 <h2 id="overlay-title">🧹 거리 청소 미션!</h2>
-<p id="overlay-text">45초 동안 길에 있는 쓰레기를 클릭해 모아 보세요.<br>쓰레기 하나를 주울 때마다 10점을 얻어요!</p>
+<p id="overlay-text">20초 동안 길에 있는 쓰레기를 클릭해 모아 보세요.<br>쓰레기 하나를 주울 때마다 5점을 얻어요!</p>
 <button id="overlay-start" style="border:0;border-radius:999px;background:#198754;color:white;padding:11px 20px;font-weight:800;font-size:1rem;cursor:pointer">시작!</button>
 </div>
 </div>
@@ -78,7 +78,7 @@ const overlayText=document.getElementById('overlay-text');
 const overlayStart=document.getElementById('overlay-start');
 const startBtn=document.getElementById('start');
 const items=['🥤','🍬','🧻','🥫','📄','🍃','🧃'];
-let score=0,count=0,time=45,playing=false,timer=null,spawnTimer=null;
+let score=0,count=0,time=20,playing=false,timer=null,spawnTimer=null;
 function update(){scoreEl.textContent=score;timeEl.textContent=time;countEl.textContent=count+'개'}
 function addTrash(){
  if(!playing)return;
@@ -92,8 +92,8 @@ function addTrash(){
  b.style.top=(65+Math.random()*(maxY-65))+'px';
  b.addEventListener('click',()=>{
   if(!playing)return;
-  score+=10;count++;update();b.remove();
-  message.textContent=['잘했어요! +10점 🌟','거리가 조금 더 깨끗해졌어요! +10점','멋져요! 계속 모아 봐요! +10점'][Math.floor(Math.random()*3)];
+  score+=5;count++;update();b.remove();
+  message.textContent=['잘했어요! +5점 🌟','거리가 조금 더 깨끗해졌어요! +5점','멋져요! 계속 모아 봐요! +5점'][Math.floor(Math.random()*3)];
   if(area.querySelectorAll('.trash').length<4)addTrash();
  });
  area.appendChild(b);
@@ -108,7 +108,7 @@ function endGame(){
 }
 function startGame(){
  clearInterval(timer);clearInterval(spawnTimer);
- score=0;count=0;time=45;playing=true;area.querySelectorAll('.trash').forEach(x=>x.remove());update();
+ score=0;count=0;time=20;playing=true;area.querySelectorAll('.trash').forEach(x=>x.remove());update();
  overlay.hidden=true;message.textContent='쓰레기를 찾아 클릭하세요!';
  for(let i=0;i<5;i++)addTrash();
  spawnTimer=setInterval(()=>{if(area.querySelectorAll('.trash').length<8)addTrash()},1100);
