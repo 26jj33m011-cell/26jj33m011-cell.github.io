@@ -23,7 +23,7 @@ main{max-width:980px;margin:auto;padding:28px 18px 50px}.hero{text-align:center;
 <section class="stats">
 <div class="stat"><strong id="mealCount">0</strong><span>전달한 식사</span></div>
 <div class="stat"><strong id="score">0</strong><span>나눔 포인트</span></div>
-<div class="stat"><strong id="time">60</strong><span>남은 시간(초)</span></div>
+<div class="stat"><strong id="time">30</strong><span>남은 시간(초)</span></div>
 </section>
 <div class="layout">
 <section class="panel">
@@ -62,7 +62,7 @@ const recipes={
  soup:{name:'따뜻한 수프',icon:'🍲',need:['채소','감자','두부','콩','토마토']},
  sandwich:{name:'건강 샌드위치',icon:'🥪',need:['빵','채소','토마토','치즈','달걀']}
 };
-let recipe='rice',items=[],meals=0,points=0,time=60,ended=false,timer=null;
+let recipe='rice',items=[],meals=0,points=0,time=30,ended=false,timer=null;
 const $=id=>document.getElementById(id);
 function render(){
  $('chosen').innerHTML=items.length?items.map(x=>'<span class="chip">'+x.icon+' '+x.name+'</span>').join(''):'<span style="color:#8a938b;font-size:13px">재료를 선택해 주세요</span>';
