@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3D 깨끗한 거리 만들기</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#dff3ff;color:#183047;font-family:system-ui,"Noto Sans KR",sans-serif}
+main{max-width:1100px;margin:auto;padding:16px}
+header{text-align:center}h1{margin:5px 0;font-size:clamp(25px,5vw,38px)}header p{margin:5px 0 14px}
+.stats{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:12px 0}
+.stat{background:white;border-radius:14px;padding:9px 20px;text-align:center;min-width:105px;box-shadow:0 3px 10px #27445a18}
+.stat small{display:block;color:#607487;font-weight:700}.stat strong{font-size:24px;color:#16784a}
+#game{height:min(66vh,610px);min-height:360px;position:relative;border:5px solid white;border-radius:20px;overflow:hidden;background:linear-gradient(#a9dcf2,#b7e2f4);box-shadow:0 8px 25px #24445a30}
+canvas{display:block;width:100%;height:100%;touch-action: manipulation}
+.hud{position:absolute;left:12px;top:12px;background:#ffffffdf;padding:9px 12px;border-radius:12px;font-size:13px;font-weight:700;pointer-events:none}
+#message{text-align:center;min-height:28px;font-weight:800;margin:12px 0}
+.controls{text-align:center;display:flex;justify-content:center;gap:9px;flex-wrap:wrap}
+button{border:0;border-radius:999px;padding:11px 20px;font:inherit;font-weight:800;cursor:pointer}
+#start{background:#16784a;color:white;box-shadow:0 4px #0c5935}
+#start:active{transform:translateY(2px);box-shadow:0 2px #0c5935}
+.overlay{position:absolute;inset:0;background:#10283cbb;display:grid;place-items:center;padding:18px;color:#183047}
+.overlay[hidden]{display:none}.card{background:white;border-radius:20px;padding:22px;max-width:360px;text-align:center;box-shadow:0 8px 30px #0003}.card h2{margin:0 0 8px}.card p{line-height:1.55}
+#overlay-start{background:#198754;color:white}
+.tip{text-align:center;font-size:13px;color:#526679;margin:12px 0}
+@media(max-width:520px){main{padding:10px}#game{min-height:390px;height:62vh}.stat{min-width:90px;padding:8px 12px}.stat strong{font-size:21px}}
+</style>
+</head>
+<body>
+<main>
+<header><div aria-hidden="true">🌳 🏙️ 🌳</div><h1>🧹 3D 깨끗한 거리 만들기</h1><p>3D 거리 바닥에 떨어진 쓰레기를 찾아 터치하거나 클릭해 줍자!</p></header>
+<section class="stats">
+<div class="stat"><small>점수</small><strong id="score">0</strong></div>
+<div class="stat"><small>남은 시간</small><strong><span id="time">20</span>초</strong></div>
+<div class="stat"><small>모은 쓰레기</small><strong id="count">0개</strong></div>
+</section>
+<div id="game">
+<div class="hud">🖱️ 쓰레기를 클릭 / 터치해서 줍기<br>쓰레기 하나당 +5점</div>
+<div class="overlay" id="overlay"><div class="card"><h2 id="overlay-title">🌱 3D 거리 청소 미션!</h2><p id="overlay-text">20초 동안 3D 거리 바닥에 있는 쓰레기를 찾아 줍자!<br>쓰레기 하나를 주울 때마다 5점을 얻어요.</p><button id="overlay-start">시작!</button></div></div>
+</div>
+<div id="message" role="status" aria-live="polite">준비되면 시작 버튼을 눌러 주세요!</div>
+<div class="controls"><button id="start">게임 시작하기</button></div>
+<p class="tip">💡 실제 거리에서는 안전한 쓰레기만 줍고, 위험하거나 정체를 모르는 물건은 만지지 말고 어른에게 알려주세요.</p>
+</main>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const host=document.getElementById('game'),scoreEl=document.getElementById('score'),timeEl=document.getElementById('time'),countEl=document.getElementById('count'),message=document.getElementById('message'),overlay=document.getElementById('overlay'),overlayTitle=document.getElementById('overlay-title'),overlayText=document.getElementById('overlay-text'),overlayStart=document.getElementById('overlay-start');
+let score=0,count=0,time=20,playing=false,timer=null,spawnTimer=null;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xa9dcf2);scene.fog=new THREE.Fog(0xa9dcf2,22,48);
+const camera=new THREE.PerspectiveCamera(48,1,.1,100);camera.position.set(0,13,19);camera.lookAt(0,0,0);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;host.prepend(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff,0x657b58,2));
+const sun=new THREE.DirectionalLight(0xffffff,2.1);sun.position.set(-7,15,9);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+function mat(color,roughness=1){return new THREE.MeshStandardMaterial({color,roughness})}
+const grass= new THREE.Mesh(new THREE.PlaneGeometry(42,42),mat(0x77b85c));grass.rotation.x=-Math.PI/2;grass.position.y=-.13;grass.receiveShadow=true;scene.add(grass);
+const road=new THREE.Mesh(new THREE.PlaneGeometry(14,42),mat(0x555e68));road.rotation.x=-Math.PI/2;road.position.y=-.08;road.receiveShadow=true;scene.add(road);
+for(let z=-18;z<=18;z+=6){const stripe=new THREE.Mesh(new THREE.BoxGeometry(.22,.025,2.8),mat(0xf5edc9));stripe.position.set(0,-.045,z);scene.add(stripe)}
+for(const x of [-7.3,7.3]){const curb=new THREE.Mesh(new THREE.BoxGeometry(.35,.22,42),mat(0xd9d1bd));curb.position.set(x,0,0);curb.castShadow=true;scene.add(curb)}
+function tree(x,z){const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.25,1.6,8),mat(0x80512e));trunk.position.set(x,.8,z);trunk.castShadow=true;scene.add(trunk);const crown=new THREE.Mesh(new THREE.ConeGeometry(1.05,2.5,8),mat(0x287c45));crown.position.set(x,2.6,z);crown.castShadow=true;scene.add(crown)}
+for(const x of [-11,11])for(const z of [-14,-5,5,14])tree(x,z);
+function building(x,z,color){const b=new THREE.Mesh(new THREE.BoxGeometry(3.4,5,4),mat(color));b.position.set(x,2.5,z);b.castShadow=true;scene.add(b);for(let y=1.2;y<4.5;y+=1.3)for(let xx=-1;xx<=1;xx+=2){const w=new THREE.Mesh(new THREE.BoxGeometry(.5,.65,.04),mat(0xbde8f5));w.position.set(x+xx*.8,y,z+2.03);scene.add(w)}}
+building(-13,-7,0xf0c58a);building(13,8,0xd6b3a3);
+const trashMeshes=[];const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
+const trashTypes=[
+ {emoji:'🥤',color:0x5da9dc,kind:'cup'},{emoji:'🥫',color:0xc1c7cb,kind:'can'},{emoji:'📄',color:0xf3f0df,kind:'paper'},{emoji:'🧃',color:0xe99b45,kind:'carton'},{emoji:'🍬',color:0xe56e9b,kind:'wrapper'},{emoji:'🧴',color:0x83c8b1,kind:'bottle'}
+];
+function makeTrash(){
+ if(!playing||trashMeshes.length>=12)return;
+ const t=trashTypes[Math.floor(Math.random()*trashTypes.length)];let obj;
+ if(t.kind==='cup'||t.kind==='can'||t.kind==='bottle'){obj=new THREE.Mesh(new THREE.CylinderGeometry(t.kind==='cup'?.22:.18,.2,.55,12),mat(t.color,.55));}
+ else if(t.kind==='carton'){obj=new THREE.Mesh(new THREE.BoxGeometry(.42,.48,.28),mat(t.color));}
+ else if(t.kind==='paper'){obj=new THREE.Mesh(new THREE.BoxGeometry(.55,.025,.42),mat(t.color));obj.rotation.y=Math.random();}
+ else{obj=new THREE.Mesh(new THREE.BoxGeometry(.5,.07,.22),mat(t.color));obj.rotation.y=Math.random();}
+ obj.position.set((Math.random()-.5)*11,.13,(Math.random()-.5)*31);obj.rotation.x=(Math.random()-.5)*.2;obj.rotation.z=(Math.random()-.5)*.3;obj.castShadow=true;obj.userData={trash:true,emoji:t.emoji};scene.add(obj);trashMeshes.push(obj);
+}
+function update(){scoreEl.textContent=score;timeEl.textContent=time;countEl.textContent=count+'개'}
+function pick(event){if(!playing)return;const rect=renderer.domElement.getBoundingClientRect();pointer.x=((event.clientX-rect.left)/rect.width)*2-1;pointer.y=-((event.clientY-rect.top)/rect.height)*2+1;raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObjects(trashMeshes,false);if(hits.length){const obj=hits[0].object;scene.remove(obj);trashMeshes.splice(trashMeshes.indexOf(obj),1);score+=5;count++;update();message.textContent='✨ 쓰레기를 주웠어요! +5점';if(trashMeshes.length<5)makeTrash()}}
+renderer.domElement.addEventListener('pointerdown',pick);
+function resize(){const w=host.clientWidth,h=host.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}new ResizeObserver(resize).observe(host);resize();
+function animate(){requestAnimationFrame(animate);for(const o of trashMeshes)o.rotation.y+=.008;renderer.render(scene,camera)}animate();
+function endGame(){playing=false;clearInterval(timer);clearInterval(spawnTimer);overlayTitle.textContent='🎉 청소 미션 완료!';overlayText.innerHTML='최종 점수 <strong>'+score+'점</strong>!<br>쓰레기 <strong>'+count+'개</strong>를 주웠어요.<br>작은 실천이 깨끗한 거리를 만들어요!';overlayStart.textContent='다시 도전하기';overlay.hidden=false;message.textContent='멋진 환경 지킴이예요!'}
+function startGame(){clearInterval(timer);clearInterval(spawnTimer);trashMeshes.splice(0).forEach(o=>scene.remove(o));score=0;count=0;time=20;playing=true;update();overlay.hidden=true;message.textContent='3D 거리에서 쓰레기를 찾아 클릭하세요!';for(let i=0;i<7;i++)makeTrash();spawnTimer=setInterval(()=>{if(trashMeshes.length<10)makeTrash()},950);timer=setInterval(()=>{time--;update();if(time<=0)endGame()},1000)}
+document.getElementById('start').addEventListener('click',startGame);overlayStart.addEventListener('click',startGame);update();
+</script>
+</body>
+</html>
