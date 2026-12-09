@@ -1,84 +1,220 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ko">
 <head>
-<meta charset="UTF-8">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>3D 1인칭 자동차 피하기</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#101d2b;color:#fff;font-family:system-ui,"Noto Sans KR",sans-serif}
-main{max-width:1050px;margin:auto;padding:14px}header{text-align:center}h1{font-size:clamp(23px,4vw,34px);margin:5px}header p{margin:5px 0 12px;color:#c7d8e8}
-.stats{display:flex;justify-content:center;gap:10px;margin:10px 0;flex-wrap:wrap}.stat{background:#203449;border:1px solid #38536c;border-radius:13px;padding:8px 20px;min-width:105px;text-align:center}.stat small{display:block;color:#bdd0df;font-weight:700}.stat strong{font-size:23px;color:#7ee5b1}
-#game{height:min(70vh,650px);min-height:390px;position:relative;overflow:hidden;border:3px solid #d8e7f3;border-radius:18px;background:#8bc8ec;box-shadow:0 10px 28px #0006}
+*{box-sizing:border-box}body{margin:0;background:#101b29;color:#fff;font-family:system-ui,"Noto Sans KR",sans-serif}
+main{max-width:1000px;margin:auto;padding:12px}header{text-align:center}h1{font-size:clamp(22px,4vw,34px);margin:4px}header p{margin:5px 0 12px;color:#c5d5e3}
+.stats{display:flex;justify-content:center;gap:9px;flex-wrap:wrap;margin:10px 0}.stat{min-width:100px;text-align:center;padding:8px 15px;border-radius:12px;background:#20344a}.stat small{display:block;color:#c5d5e3}.stat strong{font-size:22px;color:#83edb4}
+#game{height:min(68vh,620px);min-height:370px;position:relative;overflow:hidden;border:3px solid #d7e7f2;border-radius:16px;background:#8bc9ed}
 canvas{display:block;width:100%;height:100%;touch-action:none}
-.hud{position:absolute;top:12px;left:12px;padding:8px 12px;border-radius:10px;background:#102538c9;font-size:13px;line-height:1.5;pointer-events:none}
-#message{text-align:center;min-height:26px;margin:10px 0;font-weight:800;color:#ffe7a1}
-.controls{display:flex;justify-content:center;gap:14px;margin:10px}.move{width:88px;height:54px;background:#294861;color:white;border:1px solid #66839b;font-size:24px;touch-action:manipulation}.move:active{background:#3d6b8e}
-button{border:0;border-radius:12px;padding:11px 20px;font:inherit;font-weight:800;cursor:pointer}#start{background:#24a66b;color:#fff}
-.overlay{position:absolute;inset:0;background:#071827c9;display:grid;place-items:center;padding:16px}.overlay[hidden]{display:none}.card{max-width:370px;text-align:center;background:#f7fbff;color:#183047;border-radius:18px;padding:22px;box-shadow:0 8px 25px #0005}.card h2{margin:0 0 8px}.card p{line-height:1.6}.card button{background:#168b59;color:white}
-.tip{text-align:center;color:#b9cad8;font-size:12px;margin:10px 0}
-@media(max-width:520px){main{padding:8px}#game{height:62vh;min-height:390px}.stat{min-width:88px;padding:7px 12px}.move{width:100px;height:58px}}
+.hud{position:absolute;left:10px;top:10px;padding:8px 11px;background:#102538c9;border-radius:10px;font-size:13px;line-height:1.5;pointer-events:none}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;padding:15px;background:#071827c9}.overlay[hidden]{display:none}
+.card{max-width:360px;background:#f7fbff;color:#173047;border-radius:17px;padding:22px;text-align:center}.card p{line-height:1.6}.card button{background:#15945c;color:white}
+button{border:0;border-radius:12px;padding:11px 20px;font:inherit;font-weight:800;cursor:pointer}
+.controls{display:flex;justify-content:center;gap:14px;margin:10px}.move{width:96px;height:54px;background:#294861;color:white;font-size:24px;touch-action:manipulation}#start{background:#24a66b;color:white}
+#message{text-align:center;min-height:24px;margin:9px;color:#ffe7a1;font-weight:800}.tip{text-align:center;color:#b9cad8;font-size:12px;margin:8px}
+@media(max-width:520px){main{padding:8px}#game{height:62vh;min-height:370px}.move{width:110px;height:58px}.stat{min-width:88px;padding:7px 11px}}
 </style>
 </head>
 <body>
 <main>
-<header><h1>🚗 3D 1인칭 자동차 피하기</h1><p>도로 위를 달리며 다가오는 자동차를 피해 보세요!</p></header>
+<header><h1>🚗 3D 1인칭 자동차 피하기</h1><p>가상의 도로에서 다가오는 자동차를 피해 달려보세요!</p></header>
 <section class="stats">
 <div class="stat"><small>점수</small><strong id="score">0</strong></div>
-<div class="stat"><small>속도</small><strong id="speed">1</strong></div>
+<div class="stat"><small>속도</small><strong id="speed">1.0x</strong></div>
 <div class="stat"><small>최고 점수</small><strong id="best">0</strong></div>
 </section>
 <div id="game">
-<div class="hud">← → 방향키 / A·D 키<br>모바일은 아래 버튼 또는 화면 좌우 터치</div>
-<div class="overlay" id="overlay"><div class="card"><h2 id="title">🏁 자동차를 피해 달려요!</h2><p id="desc">3D 1인칭 시점으로 도로를 달립니다.<br>다가오는 자동차와 부딪히지 않도록 좌우로 움직이세요!</p><button id="overlayStart">게임 시작</button></div></div>
+<div class="hud">키보드: ← → 또는 A / D<br>휴대폰: 아래 버튼 또는 화면 좌우 터치</div>
+<div class="overlay" id="overlay"><div class="card"><h2 id="overlayTitle">🏁 출발 준비!</h2><p id="overlayDesc">1인칭 시점으로 도로를 달리는 아케이드 게임이에요.<br>다가오는 자동차와 부딪히지 않도록 좌우로 피하세요.</p><button id="overlayStart">게임 시작</button></div></div>
 </div>
-<div id="message">준비되면 게임을 시작하세요!</div>
-<div class="controls"><button class="move" id="left" aria-label="왼쪽">◀</button><button class="move" id="right" aria-label="오른쪽">▶</button></div>
+<div id="message">게임 시작 버튼을 눌러주세요.</div>
+<div class="controls"><button class="move" id="left" aria-label="왼쪽으로 이동">◀</button><button class="move" id="right" aria-label="오른쪽으로 이동">▶</button></div>
 <div class="controls"><button id="start">게임 시작 / 다시 하기</button></div>
-<p class="tip">게임 속 가상 도로에서 즐기는 피하기 게임입니다. 실제 도로에서는 항상 교통안전 규칙을 지켜주세요.</p>
+<p class="tip">안전한 가상 아케이드 게임입니다. 실제 도로에서는 장난치거나 차량을 피하려 뛰어들지 마세요.</p>
 </main>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-const host=document.getElementById('game'),scoreEl=document.getElementById('score'),speedEl=document.getElementById('speed'),bestEl=document.getElementById('best'),message=document.getElementById('message'),overlay=document.getElementById('overlay'),title=document.getElementById('title'),desc=document.getElementById('desc');
-let running=false,score=0,best=Number(localStorage.getItem('dodgeBest')||0),lane=1,elapsed=0,lastSpawn=0,spawnEvery=1.25,previous=0,raf=0;
+
+const host=document.getElementById('game');
+const scoreEl=document.getElementById('score');
+const speedEl=document.getElementById('speed');
+const bestEl=document.getElementById('best');
+const message=document.getElementById('message');
+const overlay=document.getElementById('overlay');
+const overlayTitle=document.getElementById('overlayTitle');
+const overlayDesc=document.getElementById('overlayDesc');
+const overlayStart=document.getElementById('overlayStart');
+
+let running=false,score=0,elapsed=0,lane=1,best=0,spawnClock=0,lastTime=0,raf=0;
+try{best=Number(localStorage.getItem('carDodgeBest')||0)}catch(e){best=0}
 bestEl.textContent=best;
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x91cbea);scene.fog=new THREE.Fog(0x91cbea,35,115);
-const camera=new THREE.PerspectiveCamera(72,1,.1,150);camera.position.set(0,2.05,8);camera.lookAt(0,1,-12);
-const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.15));renderer.shadowMap.enabled=false;renderer.outputColorSpace=THREE.SRGBColorSpace;host.prepend(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xffffff,0x53634c,2));
-const sun=new THREE.DirectionalLight(0xffffff,2);sun.position.set(-8,16,8);sun.castShadow=false;scene.add(sun);
-const material=(c)=>new THREE.MeshStandardMaterial({color:c,roughness:.85});
-const road=new THREE.Mesh(new THREE.PlaneGeometry(12,150),material(0x343b45));road.rotation.x=-Math.PI/2;road.position.set(0,-.08,-48);road.receiveShadow=true;scene.add(road);
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(100,150),material(0x57934e));ground.rotation.x=-Math.PI/2;ground.position.set(0,-.16,-48);scene.add(ground);
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x91cbea);
+scene.fog=new THREE.Fog(0x91cbea,42,125);
+const camera=new THREE.PerspectiveCamera(68,1,.1,160);
+camera.position.set(0,2.05,8);
+camera.lookAt(0,1,-18);
+
+const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.25));
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.shadowMap.enabled=false;
+host.prepend(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xffffff,0x63724e,2.1));
+const sunlight=new THREE.DirectionalLight(0xffffff,1.5);
+sunlight.position.set(-6,14,8);
+scene.add(sunlight);
+
+const mat=(color)=>new THREE.MeshLambertMaterial({color});
+const roadMat=mat(0x3b424b),grassMat=mat(0x579653),lineMat=mat(0xf5efd8);
+const road=new THREE.Mesh(new THREE.PlaneGeometry(12,180),roadMat);
+road.rotation.x=-Math.PI/2;road.position.set(0,-.08,-58);scene.add(road);
+const grass=new THREE.Mesh(new THREE.PlaneGeometry(120,180),grassMat);
+grass.rotation.x=-Math.PI/2;grass.position.set(0,-.17,-58);scene.add(grass);
+
 const laneMarks=[];
-for(let z=8;z>-110;z-=7)for(const x of [-2,2]){const m=new THREE.Mesh(new THREE.BoxGeometry(.12,.025,3.2),material(0xf5f1d8));m.position.set(x,-.035,z);scene.add(m);laneMarks.push(m)}
-for(const x of [-6.2,6.2]){const edge=new THREE.Mesh(new THREE.BoxGeometry(.22,.08,150),material(0xe9e5d7));edge.position.set(x,-.01,-48);scene.add(edge)}
-function makeTree(x,z){const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.16,.22,1.5,7),material(0x79502f));trunk.position.set(x,.7,z);scene.add(trunk);const crown=new THREE.Mesh(new THREE.ConeGeometry(1.05,2.7,8),material(0x247544));crown.position.set(x,2.6,z);scene.add(crown)}
-for(let z=5;z>-110;z-=13){makeTree(-9,z);makeTree(9,z-5)}
-const cars=[];
-const colors=[0xe64b43,0x287ac4,0xf0b832,0xeeeeee,0x7b55bd,0x2caa82];
-function makeCar(laneIndex,z){
- const group=new THREE.Group(),color=colors[Math.floor(Math.random()*colors.length)],bodyMat=material(color),glass=material(0x9ed5e8),dark=material(0x20252b);
- const body=new THREE.Mesh(new THREE.BoxGeometry(1.45,.65,2.5),bodyMat);body.position.y=.65;body.castShadow=false;group.add(body);
- const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.12,.62,1.25),glass);cabin.position.set(0,1.22,-.12);cabin.castShadow=false;group.add(cabin);
- for(const wx of [-.76,.76])for(const wz of [-.78,.78]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.25,.25,.16,12),dark);wheel.rotation.z=Math.PI/2;wheel.position.set(wx,.35,wz);group.add(wheel)}
- for(const hx of [-.45,.45]){const lamp=new THREE.Mesh(new THREE.BoxGeometry(.25,.16,.05),material(0xfff0c0));lamp.position.set(hx,.65,1.27);group.add(lamp)}
- group.position.set((laneIndex-1)*3,0,z);scene.add(group);cars.push({group,lane:laneIndex,z});
+for(let z=10;z>-145;z-=8){
+ for(const x of [-2,2]){
+  const mark=new THREE.Mesh(new THREE.BoxGeometry(.13,.025,3.6),lineMat);
+  mark.position.set(x,-.035,z);scene.add(mark);laneMarks.push(mark);
+ }
 }
-function updateHUD(){scoreEl.textContent=Math.floor(score);speedEl.textContent=(1+Math.floor(elapsed/12)*.25).toFixed(1)+'x'}
-function move(d){if(!running)return;lane=Math.max(0,Math.min(2,lane+d));}
-function key(e){if(['ArrowLeft','ArrowRight','a','A','d','D'].includes(e.key)){e.preventDefault();move(e.key==='ArrowLeft'||e.key==='a'||e.key==='A'?-1:1)}}
-window.addEventListener('keydown',key);
-document.getElementById('left').addEventListener('pointerdown',()=>move(-1));document.getElementById('right').addEventListener('pointerdown',()=>move(1));
-renderer.domElement.addEventListener('pointerdown',e=>{if(!running)return;const r=renderer.domElement.getBoundingClientRect();move(e.clientX<r.left+r.width/2?-1:1)});
-function resize(){const w=host.clientWidth,h=host.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}new ResizeObserver(resize).observe(host);resize();
-function disposeCar(group){scene.remove(group);group.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}})}
-function clearCars(){for(const c of cars)disposeCar(c.group);cars.length=0}
-function finish(){running=false;cancelAnimationFrame(raf);title.textContent='🚧 주행 종료!';desc.innerHTML='최종 점수 <strong>'+Math.floor(score)+'점</strong><br>다시 도전해서 최고 기록을 세워 보세요!';document.getElementById('overlayStart').textContent='다시 도전';overlay.hidden=false;message.textContent='자동차와 부딪혔어요. 다시 도전해 보세요!';if(score>best){best=Math.floor(score);localStorage.setItem('dodgeBest',best);bestEl.textContent=best}}
-function start(){cancelAnimationFrame(raf);clearCars();score=0;elapsed=0;lastSpawn=0;spawnEvery=1.25;lane=1;previous=0;running=true;overlay.hidden=true;message.textContent='자동차를 피해 달려보세요!';updateHUD();raf=requestAnimationFrame(loop)}
-function loop(ts){if(!running)return;const dt=Math.min((ts-previous)/1000||0,.04);previous=ts;elapsed+=dt;score+=dt*10;const speed=17+Math.min(elapsed*.55,17);spawnEvery=Math.max(.62,1.25-elapsed*.008);lastSpawn+=dt;if(lastSpawn>spawnEvery){lastSpawn=0;const l=Math.floor(Math.random()*3);makeCar(l,-90);if(Math.random()<.18){let other=(l+1+Math.floor(Math.random()*2))%3;makeCar(other,-108)}}for(const mark of laneMarks){mark.position.z+=speed*dt;if(mark.position.z>12)mark.position.z-=119}
- for(let i=cars.length-1;i>=0;i--){const c=cars[i];c.z+=speed*dt;c.group.position.z=c.z;if(c.z>13){disposeCar(c.group);cars.splice(i,1);continue}if(c.lane===lane&&c.z>5.2&&c.z<9.2){finish();return}}
- camera.position.x+=( (lane-1)*3*.72-camera.position.x)*Math.min(1,dt*7);camera.lookAt(camera.position.x*.25,1,-12);updateHUD();renderer.render(scene,camera);raf=requestAnimationFrame(loop)}
-document.getElementById('start').addEventListener('click',start);document.getElementById('overlayStart').addEventListener('click',start);
+const edgeMat=mat(0xe8e4d7);
+for(const x of [-6.1,6.1]){
+ const edge=new THREE.Mesh(new THREE.BoxGeometry(.22,.08,180),edgeMat);
+ edge.position.set(x,-.01,-58);scene.add(edge);
+}
+const trunkGeo=new THREE.CylinderGeometry(.15,.2,1.5,6);
+const crownGeo=new THREE.ConeGeometry(1,2.5,7);
+const trunkMat=mat(0x79502f),leafMat=mat(0x287b45);
+for(let z=5;z>-135;z-=17){
+ for(const x of [-9,9]){
+  const trunk=new THREE.Mesh(trunkGeo,trunkMat);trunk.position.set(x,.7,z);scene.add(trunk);
+  const crown=new THREE.Mesh(crownGeo,leafMat);crown.position.set(x,2.55,z);scene.add(crown);
+ }
+}
+
+// 모든 자동차가 같은 기본 도형을 공유해 렉과 메모리 사용을 줄입니다.
+const bodyGeo=new THREE.BoxGeometry(1.5,.68,2.65);
+const cabinGeo=new THREE.BoxGeometry(1.16,.64,1.35);
+const wheelGeo=new THREE.CylinderGeometry(.24,.24,.16,10);
+const lampGeo=new THREE.BoxGeometry(.25,.15,.05);
+const wheelMat=mat(0x20252b),windowMat=mat(0x9fd9e9),lampMat=mat(0xfff0bf);
+const carColors=[0xe34b43,0x287ac4,0xf0b832,0xe9edf1,0x7956bd,0x2ca77c];
+const cars=[];
+
+function createCar(laneIndex,z){
+ const group=new THREE.Group();
+ const bodyMat=mat(carColors[Math.floor(Math.random()*carColors.length)]);
+ const body=new THREE.Mesh(bodyGeo,bodyMat);body.position.y=.68;group.add(body);
+ const cabin=new THREE.Mesh(cabinGeo,windowMat);cabin.position.set(0,1.28,-.12);group.add(cabin);
+ for(const x of [-.78,.78]){
+  for(const wz of [-.82,.82]){
+   const wheel=new THREE.Mesh(wheelGeo,wheelMat);
+   wheel.rotation.z=Math.PI/2;wheel.position.set(x,.35,wz);group.add(wheel);
+  }
+ }
+ for(const x of [-.47,.47]){
+  const lamp=new THREE.Mesh(lampGeo,lampMat);lamp.position.set(x,.68,1.35);group.add(lamp);
+ }
+ group.position.set((laneIndex-1)*3,0,z);
+ scene.add(group);
+ cars.push({group,lane:laneIndex,z,bodyMat});
+}
+function removeCar(index){
+ const car=cars[index];scene.remove(car.group);car.bodyMat.dispose();cars.splice(index,1);
+}
+function clearCars(){while(cars.length)removeCar(cars.length-1)}
+
+function updateHud(){
+ scoreEl.textContent=Math.floor(score);
+ speedEl.textContent=(1+Math.min(elapsed/50,.8)).toFixed(1)+'x';
+}
+function changeLane(direction){
+ if(running)lane=Math.max(0,Math.min(2,lane+direction));
+}
+function onKey(event){
+ const k=event.key.toLowerCase();
+ if(k==='arrowleft'||k==='arrowright'||k==='a'||k==='d'){
+  event.preventDefault();changeLane(k==='arrowleft'||k==='a'?-1:1);
+ }
+}
+window.addEventListener('keydown',onKey);
+document.getElementById('left').addEventListener('pointerdown',()=>changeLane(-1));
+document.getElementById('right').addEventListener('pointerdown',()=>changeLane(1));
+renderer.domElement.addEventListener('pointerdown',event=>{
+ if(!running)return;
+ const rect=renderer.domElement.getBoundingClientRect();
+ changeLane(event.clientX<rect.left+rect.width/2?-1:1);
+});
+
+function resize(){
+ const width=Math.max(1,host.clientWidth),height=Math.max(1,host.clientHeight);
+ camera.aspect=width/height;camera.updateProjectionMatrix();
+ renderer.setSize(width,height,false);
+ renderer.render(scene,camera);
+}
+const resizeObserver=new ResizeObserver(resize);
+resizeObserver.observe(host);
+resize();
+
+function endGame(){
+ running=false;
+ overlayTitle.textContent='🚧 주행 종료!';
+ overlayDesc.innerHTML='최종 점수 <strong>'+Math.floor(score)+'점</strong><br>다시 도전해서 기록을 세워 보세요!';
+ overlayStart.textContent='다시 도전';
+ overlay.hidden=false;
+ message.textContent='자동차와 부딪혔어요. 다시 도전해 보세요!';
+ if(score>best){
+  best=Math.floor(score);bestEl.textContent=best;
+  try{localStorage.setItem('carDodgeBest',String(best))}catch(e){}
+ }
+ renderer.render(scene,camera);
+}
+function startGame(){
+ cancelAnimationFrame(raf);clearCars();
+ score=0;elapsed=0;spawnClock=0;lane=1;lastTime=0;running=true;
+ overlay.hidden=true;message.textContent='자동차를 피해 달려보세요!';
+ updateHud();
+ // 시작하자마자 먼 거리에서 자동차가 보이도록 한 대 생성
+ createCar(0,-52);
+ raf=requestAnimationFrame(gameLoop);
+}
+function gameLoop(timestamp){
+ if(!running)return;
+ const dt=lastTime===0?0:Math.min((timestamp-lastTime)/1000,.04);
+ lastTime=timestamp;elapsed+=dt;score+=dt*10;
+ const travelSpeed=17+Math.min(elapsed*.3,12);
+ spawnClock+=dt;
+ if(spawnClock>Math.max(.85,1.45-elapsed*.006)){
+  spawnClock=0;
+  createCar(Math.floor(Math.random()*3),-88);
+ }
+ for(const mark of laneMarks){
+  mark.position.z+=travelSpeed*dt;
+  if(mark.position.z>14)mark.position.z-=160;
+ }
+ for(let i=cars.length-1;i>=0;i--){
+  const car=cars[i];car.z+=travelSpeed*dt;car.group.position.z=car.z;
+  if(car.z>13){removeCar(i);continue}
+  // 플레이어 앞쪽의 충돌 구간
+  if(car.lane===lane&&car.z>5.1&&car.z<9.3){endGame();return}
+ }
+ const targetX=(lane-1)*3*.72;
+ camera.position.x+=(targetX-camera.position.x)*Math.min(1,dt*8);
+ camera.lookAt(camera.position.x*.2,1,-18);
+ updateHud();
+ renderer.render(scene,camera);
+ raf=requestAnimationFrame(gameLoop);
+}
+document.getElementById('start').addEventListener('click',startGame);
+overlayStart.addEventListener('click',startGame);
 renderer.render(scene,camera);
 </script>
 </body>
