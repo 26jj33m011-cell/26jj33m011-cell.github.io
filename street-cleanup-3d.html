@@ -47,7 +47,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
 const host=document.getElementById('game'),scoreEl=document.getElementById('score'),timeEl=document.getElementById('time'),countEl=document.getElementById('count'),message=document.getElementById('message'),overlay=document.getElementById('overlay'),overlayTitle=document.getElementById('overlay-title'),overlayText=document.getElementById('overlay-text'),overlayStart=document.getElementById('overlay-start');
 let score=0,count=0,time=20,playing=false,timer=null,spawnTimer=null;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xa9dcf2);scene.fog=new THREE.Fog(0xa9dcf2,22,48);
-const camera=new THREE.PerspectiveCamera(48,1,.1,100);camera.position.set(0,13,19);camera.lookAt(0,0,0);
+const camera=new THREE.PerspectiveCamera(48,1,.1,100);camera.position.set(0,9,13);camera.lookAt(0,0,0);
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;host.prepend(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xffffff,0x657b58,2));
 const sun=new THREE.DirectionalLight(0xffffff,2.1);sun.position.set(-7,15,9);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
